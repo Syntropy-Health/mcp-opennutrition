@@ -1,0 +1,98 @@
+# Nutrient calculation configuration
+thresholds:
+  deficiency_ratio: 0.7    # Below 70% of RDA = deficient
+  excess_ratio: 1.5        # Above 150% of RDA = excess
+
+# Core macro nutrient keys used for data_completeness scoring
+core_macro_keys:
+  - calories
+  - protein
+  - carbohydrates
+  - total_fat
+  - dietary_fiber
+  - total_sugars
+
+# Extended keys for audit (includes core + extras)
+audit_extra_keys:
+  - sodium
+  - saturated_fats
+
+# Micronutrient unit mappings
+micro_units:
+  # Minerals (mg)
+  calcium: mg
+  iron: mg
+  magnesium: mg
+  phosphorus: mg
+  potassium: mg
+  zinc: mg
+  copper: mg
+  manganese: mg
+  # Minerals (mcg)
+  selenium: mcg
+  chromium: mcg
+  molybdenum: mcg
+  iodine: mcg
+  # Vitamins
+  vitamin_a: mcg
+  vitamin_c: mg
+  vitamin_d: mcg
+  vitamin_e: mg
+  vitamin_k: mcg
+  thiamin: mg
+  riboflavin: mg
+  niacin: mg
+  vitamin_b6: mg
+  folate_dfe: mcg
+  vitamin_b12: mcg
+  pantothenic_acid: mg
+  biotin: mcg
+  choline: mg
+  # Fatty acids (g)
+  omega_3: g
+  omega_6: g
+  omega_9: g
+  linoleic_acid: g
+  linolenic_acid: g
+  alpha_linolenic_acid: g
+  eicosapentaenoic_acid: g
+  docosahexaenoic_acid: g
+  docosapentaenoic_acid: g
+  arachidonic_acid: g
+  gamma_linolenic_acid: g
+  dihomo_gamma_linolenic_acid: g
+  oleic_acid: g
+  eicosenoic_acid: g
+  erucic_acid: g
+  capric_acid: g
+  caprylic_acid: g
+  lauric_acid: g
+  myristic_acid: g
+  palmitic_acid: g
+  stearic_acid: g
+  # Amino acids (g)
+  tryptophan: g
+  threonine: g
+  isoleucine: g
+  leucine: g
+  lysine: g
+  methionine: g
+  cystine: g
+  cysteine: g
+  phenylalanine: g
+  tyrosine: g
+  valine: g
+  arginine: g
+  histidine: g
+  alanine: g
+  aspartic_acid: g
+  glutamic_acid: g
+  glycine: g
+  proline: g
+  serine: g
+  # Other
+  taurine: mg
+  caffeine: mg
+  chlorine: mg
+  xylitol: g
+  sorbitol: g

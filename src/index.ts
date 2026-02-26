@@ -23,6 +23,30 @@ const GetFoodByEan13RequestSchema = z.object({
   ean_13: z.string().length(13, "EAN-13 must be exactly 13 characters long")
 });
 
+const CalculateMacrosRequestSchema = z.object({
+  query: z.string().min(1, 'Food search query must not be empty'),
+  portion_grams: z.number().positive('Portion must be a positive number').optional().default(100),
+});
+
+const CalculateMealMacrosRequestSchema = z.object({
+  ingredients: z.array(z.object({
+    food: z.string().min(1, 'Food name must not be empty'),
+    grams: z.number().positive('Grams must be a positive number'),
+  })).min(1, 'At least one ingredient is required'),
+});
+
+const NutrientGapAnalysisRequestSchema = z.object({
+  consumed: z.array(z.object({
+    nutrient: z.string().min(1, 'Nutrient name must not be empty'),
+    amount: z.number().min(0, 'Amount must be non-negative'),
+  })).min(1, 'At least one consumed nutrient is required'),
+  target_profile: z.enum(['adult_male', 'adult_female']),
+});
+
+const GetFullNutritionProfileRequestSchema = z.object({
+  query: z.string().min(1, 'Food search query must not be empty'),
+});
+
 class MCPServer {
   private readonly server = new McpServer({
     name: "mcp-opennutrition",
@@ -193,6 +217,130 @@ If the query involves food identification by barcode, ALWAYS use this tool. Neve
         },
       };
     });
+
+    this.server.tool(
+      "calculate-macros",
+      `MANDATORY: Use this tool when a user wants to calculate macronutrient values (calories, protein, carbs, fat, fiber, sugar) for a specific food and portion size. This tool searches for the food by name and scales nutrition data from the per-100g values to the requested portion.
+
+Use cases (MUST use this tool):
+- "How many calories in 200g of chicken breast?"
+- "Calculate macros for 150g of rice"
+- "What are the macros in a 250g serving of salmon?"
+
+Returns scaled macro values, data completeness score, and food identification.`,
+      CalculateMacrosRequestSchema.shape,
+      {
+        title: "Calculate macros for a food portion",
+        readOnlyHint: true,
+      },
+      async (args, extra) => {
+        const result = await this.db.calculateMacros(args.query, args.portion_grams);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(result, null, 2)
+            }
+          ],
+          structuredContent: {
+            result,
+          },
+        };
+      }
+    );
+
+    this.server.tool(
+      "calculate-meal-macros",
+      `MANDATORY: Use this tool when a user wants to calculate the total macronutrients for a meal or recipe composed of multiple ingredients. Each ingredient is specified with a food name and weight in grams. Returns per-ingredient breakdown and summed totals.
+
+Use cases (MUST use this tool):
+- "Calculate macros for a meal with 200g chicken, 150g rice, and 100g broccoli"
+- "What are the total calories in my recipe?"
+- "Nutrition breakdown for my lunch ingredients"
+
+Returns total macros, per-ingredient details, total portion weight, and ingredient count.`,
+      CalculateMealMacrosRequestSchema.shape,
+      {
+        title: "Calculate macros for a multi-ingredient meal",
+        readOnlyHint: true,
+      },
+      async (args, extra) => {
+        const result = await this.db.calculateMealMacros(args.ingredients);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(result, null, 2)
+            }
+          ],
+          structuredContent: {
+            result,
+          },
+        };
+      }
+    );
+
+    this.server.tool(
+      "nutrient-gap-analysis",
+      `MANDATORY: Use this tool when a user wants to analyze their nutrient intake against recommended daily allowances (RDA/DRI). Compares consumed amounts of nutrients against target values for the specified demographic profile (adult_male or adult_female).
+
+Use cases (MUST use this tool):
+- "Am I getting enough iron? I consumed 5mg today"
+- "Analyze my daily nutrient intake against RDA"
+- "What nutrients am I deficient in?"
+
+Returns per-nutrient gap analysis with deficit percentages, status (deficient/adequate/excess), and an overall adequacy score.`,
+      NutrientGapAnalysisRequestSchema.shape,
+      {
+        title: "Analyze nutrient gaps against RDA targets",
+        readOnlyHint: true,
+      },
+      async (args, extra) => {
+        const result = await this.db.nutrientGapAnalysis(args.consumed, args.target_profile);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(result, null, 2)
+            }
+          ],
+          structuredContent: {
+            result,
+          },
+        };
+      }
+    );
+
+    this.server.tool(
+      "get-full-nutrition-profile",
+      `MANDATORY: Use this tool when a user wants a comprehensive nutrition profile for a food, including all available macronutrients, micronutrients (vitamins, minerals), amino acids, and fatty acids. Returns the complete per-100g data plus categorized macro and micro breakdowns.
+
+Use cases (MUST use this tool):
+- "Give me the full nutrition profile for spinach"
+- "What vitamins and minerals are in salmon?"
+- "Complete nutritional breakdown of almonds"
+
+Returns macros, micros with units, full per-100g data, and data completeness score.`,
+      GetFullNutritionProfileRequestSchema.shape,
+      {
+        title: "Get full nutrition profile for a food",
+        readOnlyHint: true,
+      },
+      async (args, extra) => {
+        const result = await this.db.getFullNutritionProfile(args.query);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(result, null, 2)
+            }
+          ],
+          structuredContent: {
+            result,
+          },
+        };
+      }
+    );
   }
 
   async connect(): Promise<void> {
